@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Sổ CV">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1f6feb">
-<script>window.SCV_API='https://script.google.com/macros/s/AKfycbxRVlEgAR_jAuLksGJ4LNTSyxtMuih8TWqaIFgiuvXAS11Jme_Oos0Wi_wY8P731Iab/exec';window.SCV_APPBAN='10.59-202612120445';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>window.SCV_API='https://script.google.com/macros/s/AKfycbxRVlEgAR_jAuLksGJ4LNTSyxtMuih8TWqaIFgiuvXAS11Jme_Oos0Wi_wY8P731Iab/exec';window.SCV_APPBAN='10.60-202612140758';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 
 <style>
 :root{
@@ -4363,7 +4363,7 @@ function erpTuoi(s){ var m = String(s || '').match(/^(\d\d)\/(\d\d)\/(\d{4})/); 
     return h;
   };
 })();
-})();
+/* 10.60: dong khoi chinh chuyen xuong cuoi (truoc: phan 10.37 nam ngoai khoi -> loi "SBT is not defined", tong quan banh sua khong chay) */
 
 
 
@@ -4417,6 +4417,74 @@ function sbTongQuan(sb){
   h += '<div class="hint" style="margin-top:6px">' + esc(sb.tqgt || '') + '</div></div>';
   return h + sbViec(sb);
 }
+
+/* ===================== 10.60: THOI TIET KIEU GOOGLE - dai gio + dai ngay keo ngang, bam 1 ngay -> phan tren + chi tiet duoi doi theo ngay ===================== */
+var ttViewCu60 = ttView;
+ttView = function(){
+  if (!ttNoi() || !S.tt || !(S.tt.ngay || []).length) return ttViewCu60();
+  try { return ttViewG(); } catch(e){ return ttViewCu60(); }
+};
+function ttGCell(top, ic, pct, ten, on, dim){ return '<div class="tgc' + (on ? ' on' : '') + '"' + (dim ? ' style="opacity:.55"' : '') + '><div class="tgt">' + top + '</div><div class="tgp">' + (pct || '&nbsp;') + '</div>' + ic + '<div class="tgh">' + ten + '</div></div>'; }
+function ttViewG(){
+  var cu = ttViewCu60(), i0 = cu.indexOf('<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 4px 2px">');
+  if (i0 < 0) return cu;
+  var head = cu.slice(0, i0), iF = cu.lastIndexOf('<div class="tth" style="text-align:center;margin-top:10px'), foot = iF > 0 ? cu.slice(iF) : '</div>';
+  var mV = /<div class="ttc"><div class="ttl">&#129529;[\s\S]*?(?=<div class="ttc"><div class="ttl">\d+ ngày tới|<details class="ttc")/.exec(cu), mD = /<details class="ttc"[\s\S]*?<\/details>/.exec(cu);
+  var D = S.tt.ngay, td = today(), x = ttNgay(S.ttSel) || ttNgay(td) || D[0], sel = x.d, cur = S.tt.cur || {}, laNay = sel === td;
+  var css = '<style>.ttw .tgs{display:flex;gap:2px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}.ttw .tgs::-webkit-scrollbar{display:none}.ttw .tgc{flex:none;width:58px;text-align:center;border-radius:12px;padding:6px 0}.ttw .tgc.on{background:rgba(255,255,255,.18)}.ttw .tgt{font-size:15px;font-weight:600}.ttw .tgp{font-size:12px;font-weight:700;color:#BAE6FD;height:16px}.ttw .tgh{font-size:12.5px;opacity:.9;margin-top:2px}' +
+    '.ttw .tgd{flex:none;width:76px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:14px;padding:7px 2px;text-align:center}.ttw .tgd.on{background:#fff;color:#1c2330;border-color:#fff}.ttw .tgd b{display:block;font-size:14px}.ttw .tgd span{font-size:13px}.ttw .tgr summary{display:flex;align-items:center;gap:8px;font-size:15px}.ttw .tgr summary i{flex:1;font-style:normal;opacity:.85;font-size:13.5px;text-align:right}</style>';
+  var h = css + head;
+  /* 1) the tren: bay gio (hom nay) / tom tat ngay dang chon */
+  var mx = ttMucNgay(x), g = ttDanhGia(x);
+  if (laNay) {
+    var mh = cur.mua >= 5 ? 3 : cur.mua >= 1 ? 2 : cur.mua >= 0.2 ? 1 : 0, cn = cur.code != null ? cur.code : x.code;
+    h += '<div style="display:flex;align-items:center;gap:10px;padding:6px 4px 0">' + ttSvg(mh, cn, 60, cur.ngay === 0) + '<div style="font-size:56px;font-weight:200;line-height:1">' + (cur.t != null ? cur.t : x.tmax) + '°</div><div style="flex:1;text-align:right"><div style="font-size:17px;font-weight:700">' + esc(mh ? TTMUC[mh] : ttCodeTen(cn)) + '</div><div class="tth">' + x.tmin + '° - ' + x.tmax + '°' + (cur.cg != null ? ' · cảm giác ' + cur.cg + '°' : '') + '</div></div></div>';
+    h += '<div style="background:rgba(15,23,42,.38);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.45">&#128172; ' + ttCauChinh() + '</div>';
+  } else {
+    h += '<div style="display:flex;align-items:center;gap:10px;padding:6px 4px 0">' + ttSvg(mx, x.code, 56, false) + '<div style="flex:1"><div style="font-size:19px;font-weight:800">' + esc(sel === addDays(1) ? 'Ngày mai' : ttThu(sel)) + '</div><div class="tth">' + x.tmin + '° - ' + x.tmax + '°' + (x.mua >= 0.1 ? ' · mưa ' + x.mua + ' mm' : '') + '</div></div>' + ttDGChip(g, true) + '</div>';
+    h += '<div style="background:rgba(15,23,42,.38);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.45">' + esc(g.ly.charAt(0).toUpperCase() + g.ly.slice(1)) + '. <b>' + esc(ttKhuyen(x)) + '</b></div>';
+  }
+  /* 2) dai gio keo ngang */
+  var Lg = laNay ? ttGioList().slice(0, 24) : ttGioNgay(x).filter(function(o){ return o.x[0] >= 5; }), h0 = new Date().getHours(), cells = '';
+  if (Lg.length >= 6) cells = Lg.map(function(o, k){ var z = o.x, ten = laNay && k === 0 ? 'Bây giờ' : (o.d !== sel && z[0] === 0 ? esc(ttThuNgan(o.d)) + ' 0h' : z[0] + 'h'); return ttGCell(z[4] + '°', ttSvg(ttMucGio(z), z[3], 30, z[7] === 0), z[2] >= 20 ? z[2] + '%' : '', ten, laNay && k === 0, false); }).join('');
+  else cells = ['Sáng', 'Chiều', 'Tối'].map(function(t, k){ var b = x.b[k], m = ttMucBuoi(b); return ttGCell(b[0] >= 0.1 ? b[0] + 'mm' : '–', ttSvg(m, m ? 61 : x.code, 30, k === 2), b[1] >= 20 ? b[1] + '%' : '', t, false, false); }).join('') + '<div class="tth" style="align-self:center;padding:0 8px;font-size:12px">Ngày xa: chỉ có theo buổi</div>';
+  h += '<div class="ttc" style="padding:8px 6px"><div class="tgs" id="ttGs">' + cells + '</div></div>';
+  /* 3) dai ngay keo ngang */
+  var dep = [], xau = [];
+  h += '<div class="tgs" id="ttDs" style="gap:6px;margin-top:10px">' + D.map(function(z, k){ var gz = ttDanhGia(z), c = TTDGC[gz.m]; if (gz.m <= 1) dep.push(z.d); if (gz.m >= 3) xau.push(z.d);
+    return '<button class="tgd' + (z.d === sel ? ' on' : '') + '" data-ttsel="' + esc(z.d) + '"' + (k >= 7 ? ' style="opacity:.6"' : '') + '><b>' + (z.d === td ? 'Hôm nay' : esc(ttThuNgan(z.d)) + ' ' + esc(z.d.slice(8, 10))) + '</b>' + ttSvg(ttMucNgay(z), z.code, 30, false) + '<span>' + z.tmax + '°/' + z.tmin + '°</span><div style="margin-top:3px;font-size:11px;font-weight:700;border-radius:999px;padding:1px 4px;background:' + c[0] + ';color:' + c[1] + '">' + esc(gz.chu) + '</div></button>'; }).join('') + '</div>';
+  h += '<div class="tth" style="font-size:12.5px;margin-top:2px">' + (dep.length ? 'Làm ngoài trời được: <b>' + dep.map(function(d){ return ttThuNgan(d) + ' ' + d.slice(8, 10); }).join(', ') + '</b>' : 'Tuần này không có ngày thuận lợi') + (xau.length ? ' · Nên tránh: <b style="color:#FECACA">' + xau.map(function(d){ return ttThuNgan(d) + ' ' + d.slice(8, 10); }).join(', ') + '</b>' : '') + '</div>';
+  /* 4) chi tiet ngay dang chon */
+  var dt = '<div class="ttc"><div class="ttl">Chi tiết ' + esc(laNay ? 'hôm nay' : sel === addDays(1) ? 'ngày mai' : ttThu(sel)) + '</div>' + ttDGChip(g, true) + ' <span style="font-size:14px">' + esc(g.ly) + '</span>';
+  dt += '<div style="margin-top:8px;font-size:14.5px;line-height:1.5"><b>' + esc(ttKhuyen(x)) + '</b> ' + esc(ttLamNgoai(x)) + (ttGioMua(x) ? '<br>Giờ có mưa: <b>' + esc(ttGioMua(x)) + '</b>' : '') + '</div>';
+  var th = ''; try { th = ttThemNgay(x); } catch(e){} if (th) dt += '<div style="background:rgba(254,243,199,.95);color:#78350F;border-radius:12px;padding:8px 10px;margin-top:8px;font-size:13.5px;line-height:1.5">' + th.split('\n').map(esc).join('<br>') + '</div>';
+  dt += '<div style="margin-top:8px;font-size:13.5px;line-height:1.6">' + ['Sáng', 'Chiều', 'Tối'].map(function(t, k){ var mb = ttMucBuoi(x.b[k]); return t + ' <b>' + TTMUC[mb] + '</b>' + (x.b[k][0] >= 0.1 ? ' ' + x.b[k][0] + ' mm' : '') + ' · ' + x.b[k][1] + '%'; }).join(' &nbsp;·&nbsp; ') + '</div>';
+  if (ttGioNgay(x).length >= 12) dt += '<div style="margin-top:8px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px"><b style="font-size:13px">&#9200; Khung giờ tốt</b>' + ttHD().map(function(hd){ var k = ttKhungNgay(hd, x); return '<div style="margin:3px 0;font-size:13.5px">' + esc(hd[1]) + ': <span class="ttkh" style="background:' + (k.length ? 'rgba(134,239,172,.9);color:#14532D' : 'rgba(254,202,202,.9);color:#7F1D1D') + '">' + esc(k.length ? k.join(', ') : 'không có') + '</span></div>'; }).join('') + '</div>';
+  var cb = ttCanhBaoViec().filter(function(o){ return o.t.han === sel; });
+  if (cb.length) dt += '<div style="margin-top:8px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px"><b style="font-size:13px">&#128204; Việc ngoài trời ngày này (' + cb.length + ')</b>' + cb.map(function(o){ return '<div style="font-size:13.5px;margin:3px 0">• ' + esc(o.t.td || '') + (o.gy ? ' → ngày khô gần nhất <b>' + esc(ttThu(o.gy)) + '</b>' : '') + '</div>'; }).join('') + '</div>';
+  if (D.indexOf(x) >= 7) dt += '<div class="tth" style="margin-top:6px;font-size:12.5px">&#9888; Ngày thứ ' + (D.indexOf(x) + 1) + ': độ chính xác thấp, chỉ để tham khảo.</div>';
+  h += dt + '</div>';
+  /* 5) cac dong bam mo (kieu Google): luong mua / nhiet do + gio / chi so luc nay */
+  var Lb = laNay ? ttGioList().slice(0, 25) : ttGioNgay(x), mxp = 0, mxg = 0; Lb.forEach(function(o){ if (o.x[2] > mxp) mxp = o.x[2]; if (o.x[5] > mxg) mxg = o.x[5]; });
+  if (Lb.length >= 12) {
+    h += '<details class="ttc tgr"' + (S.ttR1 ? ' open' : '') + ' data-ttr="1"><summary>&#127783; <b>Lượng mưa</b><i>' + (x.mua >= 0.1 ? x.mua + ' mm · ' : '') + 'cao nhất ' + mxp + '% &#9662;</i></summary><div style="margin-top:8px">' + ttBieuDo2(Lb, 'm', laNay ? 0 : -1) + '</div></details>';
+    h += '<details class="ttc tgr"' + (S.ttR2 ? ' open' : '') + ' data-ttr="2"><summary>&#127777; <b>Nhiệt độ · gió</b><i>' + x.tmin + '-' + x.tmax + '° · gió tới ' + mxg + ' km/h &#9662;</i></summary><div style="margin-top:8px">' + ttBieuDo2(Lb, 'c', laNay ? 0 : -1) + '</div></details>';
+  }
+  if (mD) h += mD[0].replace('&#9662; Gió · độ ẩm · cảm giác · UV', '&#128168; Lúc này: gió · độ ẩm · cảm giác · UV &#9662;');
+  /* 6) vet muong / viec ngoai troi (giu nguyen) */
+  if (mV) h += mV[0];
+  return h + foot;
+}
+document.addEventListener('toggle', function(e){ var t = e.target; if (t && t.dataset && t.dataset.ttr) S['ttR' + t.dataset.ttr] = t.open; }, true);
+document.addEventListener('click', function(ev){
+  var el = ev.target && ev.target.closest ? ev.target.closest('[data-ttsel]') : null; if (!el) return; ev.preventDefault(); ev.stopPropagation();
+  var ds = $('ttDs'), sl = ds ? ds.scrollLeft : 0; S.ttSel = el.dataset.ttsel; draw(); var d2 = $('ttDs'); if (d2) d2.scrollLeft = sl;
+}, true);
+/* 10.60: mo lai app sau khi an >= 30 phut -> tai lai trang (iPhone hay de man hinh den / hinh cu); du lieu cu hien ngay roi cap nhat */
+var anLuc60 = 0;
+document.addEventListener('visibilitychange', function(){ if (document.hidden) { anLuc60 = Date.now(); return; } if (anLuc60 && Date.now() - anLuc60 > 30 * 60000) { anLuc60 = 0; try { location.reload(); } catch(e){} } });
+window.addEventListener('pageshow', function(e){ if (e.persisted && anLuc60 && Date.now() - anLuc60 > 30 * 60000) { try { location.reload(); } catch(x){} } });
+})();
 </script>
 </body>
 </html>
