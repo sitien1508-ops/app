@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Sổ CV">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1f6feb">
-<script>window.SCV_API='https://script.google.com/macros/s/AKfycbxRVlEgAR_jAuLksGJ4LNTSyxtMuih8TWqaIFgiuvXAS11Jme_Oos0Wi_wY8P731Iab/exec';window.SCV_APPBAN='10.60-202612140758';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>window.SCV_API='https://script.google.com/macros/s/AKfycbxRVlEgAR_jAuLksGJ4LNTSyxtMuih8TWqaIFgiuvXAS11Jme_Oos0Wi_wY8P731Iab/exec';window.SCV_APPBAN='10.63-202612160015';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 
 <style>
 :root{
@@ -1598,7 +1598,7 @@ document.addEventListener('click', function(ev){
   var ds = el.dataset, t = S.open ? findT(S.open) : (S.desk ? dkSel() : null);
   if (ds.dk) {
     var k = ds.dk;
-    if (k === 'oa') { S.dtab = 'oa'; draw(); load(); }
+    if (k === 'oa') { if (window.innerWidth < 900) { S.tab = 'oa'; setMode(false); load(); window.scrollTo(0, 0); } else { S.dtab = 'oa'; draw(); load(); try { $('dkOA').scrollIntoView({ block: 'start' }); } catch(e){} } }      // 10.63: man hep (dien thoai mo ban web) -> sang tab Thu OA giao dien dien thoai; man rong -> cuon toi khung thu OA (truoc: hien o duoi xa, tuong khong chay)
     else if (k === 'reload') { load(); }
     else if (k === 'pend') { showPend(); }
     else if (k === 'mob') { setMode(false); }
