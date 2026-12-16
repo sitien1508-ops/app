@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Sổ CV">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1f6feb">
-<script>window.SCV_API='https://script.google.com/macros/s/AKfycbxRVlEgAR_jAuLksGJ4LNTSyxtMuih8TWqaIFgiuvXAS11Jme_Oos0Wi_wY8P731Iab/exec';window.SCV_APPBAN='10.63-202612160015';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>window.SCV_API='https://script.google.com/macros/s/AKfycbxRVlEgAR_jAuLksGJ4LNTSyxtMuih8TWqaIFgiuvXAS11Jme_Oos0Wi_wY8P731Iab/exec';window.SCV_APPBAN='10.66-202612170222';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 
 <style>
 :root{
@@ -4484,6 +4484,39 @@ document.addEventListener('click', function(ev){
 var anLuc60 = 0;
 document.addEventListener('visibilitychange', function(){ if (document.hidden) { anLuc60 = Date.now(); return; } if (anLuc60 && Date.now() - anLuc60 > 30 * 60000) { anLuc60 = 0; try { location.reload(); } catch(e){} } });
 window.addEventListener('pageshow', function(e){ if (e.persisted && anLuc60 && Date.now() - anLuc60 > 30 * 60000) { try { location.reload(); } catch(x){} } });
+
+/* ===================== 10.66: GHI GIAO BANH SUA CHO TO TREN DIEN THOAI (chu kho / nguoi thay co quyen SBG) ===================== */
+KOWN_OPS.ksbgiao = 'Ghi giao bánh sữa cho tổ'; KOWN_OPS.ksbgxoa = 'Xoá lần giao bánh sữa';
+function sbGtCo(){ return !S.role && (!S.thayTk || ((S.thay && S.thay.q) || []).indexOf('SBG') >= 0); }
+var showSbGtU66 = showSbGtU;
+showSbGtU = function(u){
+  showSbGtU66(u); if (!sbGtCo()) return;
+  var o = (S.kown || {}).sbgt; if (!o) return; var ky = (S.sbgtKy && o.d[S.sbgtKy]) ? S.sbgtKy : o.cur, D = o.d[ky] || {}, sp = {}; sbSp().forEach(function(x){ sp[x[0]] = x; });
+  var rs = (D.r || []).filter(function(r){ return r[0] === u; }), gs = (D.g || []).filter(function(g){ return g[1] === u; }), sh = $('sheet'); if (!sh) return;
+  var ds = rs.length ? rs : sbSp().map(function(x){ return [u, '', x[0], 0, 0, 0, 0]; });
+  var h = '<div class="box"><h3>&#10133; Ghi giao thêm cho ' + esc(u) + '</h3><label class="f">Hàng</label><select id="sbgSp" class="inp">' + ds.map(function(r){ var s = sp[r[2]] || [r[2], r[2], '']; return '<option value="' + esc(r[2]) + '" data-no="' + (+r[6] || 0) + '">' + esc(s[1]) + ' (còn nợ ' + sbGtNum(+r[6] || 0) + ' ' + esc(s[2]) + ')</option>'; }).join('') + '</select>' +
+    '<div class="grid2"><div><label class="f">Số lượng</label><input id="sbgSL" class="inp" type="number" inputmode="decimal" min="0" value="' + (ds[0] && +ds[0][6] > 0 ? +ds[0][6] : '') + '"></div><div><label class="f">Ngày giao</label><input id="sbgNg" class="inp" type="date" value="' + today() + '"></div></div>' +
+    '<label class="f">Ghi chú</label><input id="sbgGc" class="inp" placeholder="vd: giao bù, biên bản số…"><button class="btn green" style="width:100%;margin-top:8px" data-sbg="ghi" data-u="' + esc(u) + '" data-ky="' + esc(ky) + '">Ghi giao</button>' +
+    '<div class="hint">Giao cho nhóm: máy chia về từng tổ theo tỷ lệ như trên máy tính. Kỳ đã khoá thì máy báo lại, không ghi.</div></div>';
+  var ls = gs.filter(function(g){ return g[9]; });
+  if (ls.length) h += '<div class="box"><h3>&#9998; Sửa / xoá lần giao</h3>' + ls.map(function(g, i){ var s = sp[g[2]] || [g[2], g[2], '']; return '<div class="mini" style="align-items:center"><span><b>' + esc(kD(g[0])) + '</b> · ' + esc(s[1]) + ' <b>' + sbGtNum(g[3]) + '</b>' + (g[4] !== 'CHO' ? ' <span class="tag orange">tổ đã xác nhận</span>' : '') + '</span><span style="display:flex;gap:6px"><button class="btn sm" data-sbg="sua" data-i="' + i + '">Sửa</button><button class="btn sm" style="color:var(--red)" data-sbg="xoa" data-i="' + i + '">Xoá</button></span></div>'; }).join('') + '</div>';
+  sh.insertAdjacentHTML('beforeend', h); S.sbgCur = { u: u, ky: ky, ls: ls, sp: sp };
+  var sel = $('sbgSp'); if (sel) sel.addEventListener('change', function(){ var no = +(sel.options[sel.selectedIndex].dataset.no || 0); $('sbgSL').value = no > 0 ? no : ''; });
+};
+document.addEventListener('click', function(ev){
+  var el = ev.target && ev.target.closest ? ev.target.closest('[data-sbg]') : null; if (!el || !sbGtCo()) return; ev.preventDefault(); ev.stopPropagation();
+  var c = S.sbgCur || {}, a = el.dataset.sbg;
+  if (a === 'ghi') {
+    var sl = +String(($('sbgSL') || {}).value || '').replace(',', '.'), sp = ($('sbgSp') || {}).value, ng = ($('sbgNg') || {}).value || today(), gc = (($('sbgGc') || {}).value || '').trim();
+    if (!(sl > 0)) { toast('Nhập số lượng'); return; } var s = (c.sp || {})[sp] || [sp, sp, ''];
+    if (!confirm('Ghi giao ' + c.u + ': ' + s[1] + ' ' + sbGtNum(sl) + ' ' + s[2] + ' ngày ' + kD(ng) + ' (kỳ ' + c.ky.substr(5, 2) + '/' + c.ky.substr(0, 4) + ')?')) return;
+    send('ksbgiao', '', { ky: c.ky, u: c.u, sp: sp, sl: sl, ngay: ng, gc: gc }, 'Giao ' + s[1] + ' ' + sbGtNum(sl) + ' cho ' + c.u); closeSheet(); return;
+  }
+  var g = (c.ls || [])[+el.dataset.i]; if (!g) return; var s2 = (c.sp || {})[g[2]] || [g[2], g[2], ''], ids = String(g[9]).split(',');
+  if (a === 'xoa') { if (!confirm('Xoá lần giao ' + kD(g[0]) + ' · ' + s2[1] + ' ' + sbGtNum(g[3]) + ' của ' + c.u + '?' + (g[4] !== 'CHO' ? '\nTổ đã xác nhận lần này - xoá thì tổ phải xác nhận lại.' : ''))) return; send('ksbgxoa', '', { ky: c.ky, u: c.u, ids: ids }, 'Xoá giao ' + s2[1] + ' ' + sbGtNum(g[3]) + ' của ' + c.u); closeSheet(); return; }
+  if (a === 'sua') { var v = prompt('Số đúng của lần giao ' + kD(g[0]) + ' · ' + s2[1] + ' (đang ghi ' + sbGtNum(g[3]) + '):', g[3]); if (v == null) return; var n = +String(v).replace(',', '.'); if (!(n > 0)) { toast('Số không hợp lệ'); return; }
+    send('ksbgiao', '', { ky: c.ky, u: c.u, sp: g[2], sl: n, ngay: g[0], gc: 'sửa từ ' + g[3], xoa: ids }, 'Sửa giao ' + s2[1] + ' ' + sbGtNum(g[3]) + ' → ' + sbGtNum(n) + ' của ' + c.u); closeSheet(); return; }
+}, true);
 })();
 </script>
 </body>
