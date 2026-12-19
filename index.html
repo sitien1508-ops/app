@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Sổ CV">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1f6feb">
-<script>window.SCV_API='https://script.google.com/macros/s/AKfycbxRVlEgAR_jAuLksGJ4LNTSyxtMuih8TWqaIFgiuvXAS11Jme_Oos0Wi_wY8P731Iab/exec';window.SCV_APPBAN='10.66-202612171914';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>window.SCV_API='https://script.google.com/macros/s/AKfycbxRVlEgAR_jAuLksGJ4LNTSyxtMuih8TWqaIFgiuvXAS11Jme_Oos0Wi_wY8P731Iab/exec';window.SCV_APPBAN='10.71-202612191139';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 
 <style>
 :root{
@@ -4516,6 +4516,90 @@ document.addEventListener('click', function(ev){
   if (a === 'xoa') { if (!confirm('Xoá lần giao ' + kD(g[0]) + ' · ' + s2[1] + ' ' + sbGtNum(g[3]) + ' của ' + c.u + '?' + (g[4] !== 'CHO' ? '\nTổ đã xác nhận lần này - xoá thì tổ phải xác nhận lại.' : ''))) return; send('ksbgxoa', '', { ky: c.ky, u: c.u, ids: ids }, 'Xoá giao ' + s2[1] + ' ' + sbGtNum(g[3]) + ' của ' + c.u); closeSheet(); return; }
   if (a === 'sua') { var v = prompt('Số đúng của lần giao ' + kD(g[0]) + ' · ' + s2[1] + ' (đang ghi ' + sbGtNum(g[3]) + '):', g[3]); if (v == null) return; var n = +String(v).replace(',', '.'); if (!(n > 0)) { toast('Số không hợp lệ'); return; }
     send('ksbgiao', '', { ky: c.ky, u: c.u, sp: g[2], sl: n, ngay: g[0], gc: 'sửa từ ' + g[3], xoa: ids }, 'Sửa giao ' + s2[1] + ' ' + sbGtNum(g[3]) + ' → ' + sbGtNum(n) + ' của ' + c.u); closeSheet(); return; }
+}, true);
+/* 10.71: phieu giao banh sua nhieu to mot lan (chu kho / nguoi thay quyen SBG) - goi y thong minh */
+KOWN_OPS.ksbphieu = 'Ghi phiếu giao bánh sữa nhiều tổ';
+function pnKyNgay(s){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); if (!m) return ''; var y = +m[1], mo = +m[2]; if (+m[3] >= 21) { mo++; if (mo > 12) { mo = 1; y++; } } return y + '-' + (mo < 10 ? '0' : '') + mo; }
+function pnParse(v, qd){ v = String(v || '').trim().toLowerCase().replace(/thùng|thung|th/g, 't').replace(/\s+/g, ''); if (!v) return 0;
+  var m = /^(\d+(?:[.,]\d+)?)t(?:\+?(\d+(?:[.,]\d+)?)(?:h|hộp|hop)?)?$/.exec(v); if (m) { var q = +qd > 0 ? +qd : 1; return (+m[1].replace(',', '.')) * q + (m[2] ? +m[2].replace(',', '.') : 0); }
+  v = v.replace(/(h|hộp|hop)$/, '').replace(',', '.'); var x = +v; return isFinite(x) && x >= 0 ? x : null; }
+function pnThung(q, qd){ qd = +qd || 0; if (qd <= 1 || !(q > 0)) return ''; var t = Math.floor(q / qd + 1e-7), l = Math.round((q - t * qd) * 100) / 100; return t + ' thùng' + (l ? ' + ' + sbGtNum(l) : ''); }
+function pnData(ky){ var o = (S.kown || {}).sbgt; if (!o || !o.d) return null; var D = o.d[ky] || {}; return { D: D, P: D.pn || null }; }
+function pnSug(P, r, m){ var con = +(r[4] || {})[m] || 0; if (con > 0) return { v: con, n: 'còn phải giao' }; if (P.noH) { var t = +(r[5] || {})[m] || 0; if (t > 0) return { v: t, n: 'như kỳ trước' }; } return { v: 0, n: '' }; }
+var sbGiaoCacTo71 = sbGiaoCacTo;
+sbGiaoCacTo = function(){
+  var h = sbGiaoCacTo71(); if (!sbGtCo()) return h;
+  var o = (S.kown || {}).sbgt; if (!o || !o.d) return h; var ky = (S.sbgtKy && o.d[S.sbgtKy]) ? S.sbgtKy : o.cur, x = pnData(ky);
+  var b = '<button class="btn green" style="width:100%;margin:0 0 8px" data-pn="mo" data-ky="' + esc(ky) + '">&#10133; Ghi phiếu giao kỳ ' + ky.substr(5, 2) + '/' + ky.substr(0, 4) + ' (nhiều tổ một lần)</button>';
+  if (!x || !x.P) b = '<div class="hint" style="margin-bottom:8px">Máy tính chưa gửi danh sách tổ cho phiếu giao kỳ này (cần Sổ bản 10.71 đang đồng bộ). Vẫn có thể bấm vào 1 tổ ở bảng dưới để ghi giao.</div>';
+  var i = h.indexOf('</div>'); return i >= 0 ? h.substr(0, i + 6) + b + h.substr(i + 6) : b + h;
+};
+function pnOpen(ky){
+  var x = pnData(ky); if (!x || !x.P) { toast('Chưa có dữ liệu phiếu giao kỳ này'); return; }
+  var P = x.P, D = x.D, sp = {}, sps = sbSp(); sps.forEach(function(s){ sp[s[0]] = s; });
+  var us = P.u || []; P.noH = !us.some(function(r){ return sps.some(function(s){ return +(r[4] || {})[s[0]] > 0; }); });
+  S.pn = { ky: ky, P: P, D: D, sp: sp, sps: sps };
+  var tk = ky.substr(5, 2) + '/' + ky.substr(0, 4);
+  var h = '<div class="sh-h"><h2>Phiếu giao bánh sữa - kỳ ' + tk + '</h2><button class="ibtn" data-close="1">&#10005;</button></div>';
+  h += '<div class="box"><div class="grid2"><div><label class="f">Ngày giao</label><input id="pnNg" class="inp" type="date" value="' + today() + '"></div><div><label class="f">Ghi chú</label><input id="pnGc" class="inp" placeholder="biên bản, xe…"></div></div><div id="pnHint" class="hint" style="margin-top:6px"></div>';
+  h += '<div class="chips" style="margin-top:8px;flex-wrap:wrap">' + '<button class="chip" data-pn="goiy">&#10024; Điền tất cả gợi ý</button><button class="chip" data-pn="lich">&#128197; Theo lịch ngày này</button>' + (P.noH ? '' : '<button class="chip" data-pn="truoc">&#8634; Như kỳ trước</button>') + '<button class="chip" data-pn="xoa">Xoá số</button></div>';
+  h += '<div class="hint" style="margin-top:4px">Gõ <b>5t</b> = 5 thùng · <b>5t12</b> = 5 thùng + 12 · <b>120</b> = 120 hộp/gói. Ô mờ là số gợi ý - chạm vào ô trống để lấy số đó.' + (P.noH ? '<br><b>Kỳ này chưa có số được hưởng</b> (chưa có chấm công / dự tính) - gợi ý theo số đã giao kỳ trước.' : '') + '</div></div>';
+  h += '<div class="box" style="padding:6px 8px">';
+  if (!us.length) h += '<div class="hint">Chưa có tổ / nhóm nhận bánh sữa.</div>';
+  us.forEach(function(r, i){
+    h += '<div style="border-bottom:1px solid var(--line);padding:8px 2px"><div><b>' + (r[2] ? '★ ' : '') + esc(r[0]) + '</b> <span class="hint">' + esc(r[1]) + (r[2] ? ' · chia về ' + esc(String(r[3]).split(',').length) + ' tổ theo tỷ lệ' : '') + '</span></div><div class="grid2" style="margin-top:4px">';
+    sps.forEach(function(s){ var g = pnSug(P, r, s[0]), tr = +(r[5] || {})[s[0]] || 0;
+      h += '<div><label class="f" style="margin:0">' + esc(s[1]) + ' <span class="hint">' + (g.v > 0 ? g.n + ' ' + sbGtNum(g.v) : 'không còn phải giao') + (!P.noH && tr > 0 ? ' · kỳ trước ' + sbGtNum(tr) : '') + '</span></label><input class="inp pnI" inputmode="text" autocomplete="off" data-i="' + i + '" data-sp="' + esc(s[0]) + '" placeholder="' + (g.v > 0 ? sbGtNum(g.v) : '0') + '"><div class="hint pnT" style="min-height:14px"></div></div>'; });
+    h += '</div></div>';
+  });
+  h += '</div><div class="box" style="position:sticky;bottom:0;z-index:2;box-shadow:0 -2px 8px rgba(0,0,0,.08)"><div id="pnTong" style="font-weight:bold"></div><button class="btn green" style="width:100%;margin-top:8px" data-pn="ghi">Ghi phiếu giao</button></div>';
+  openSheet(h);
+  var lich = pnLich(today()); if (lich) pnFill('lich', true); else pnUpd();
+}
+function pnLich(ng){ var P = (S.pn || {}).P || {}, ls = (P.lich || []).filter(function(l){ return l[0] === ng; }); if (!ls.length) return null; var u = {}, tat = false; ls.forEach(function(l){ if (!l[1]) tat = true; else String(l[1]).split(/[,;\s]+/).forEach(function(y){ if (y) u[y] = 1; }); }); return { tat: tat, u: u }; }
+function pnFill(kieu, im){
+  var c = S.pn; if (!c) return; var us = c.P.u || [], n = 0, L = kieu === 'lich' ? pnLich(($('pnNg') || {}).value || today()) : null;
+  if (kieu === 'lich' && !L) { if (!im) toast('Lịch giao không có ngày này (thêm ở máy tính: Bánh sữa > Lịch giao)'); return; }
+  document.querySelectorAll('#sheet .pnI').forEach(function(inp){ var r = us[+inp.dataset.i], m = inp.dataset.sp; if (!r) return;
+    if (kieu === 'xoa') { inp.value = ''; return; }
+    if (inp.value.trim()) return;
+    if (L && !L.tat && !L.u[String(r[0]).toUpperCase()] && !String(r[3]).split(',').some(function(b){ return L.u[b]; })) return;
+    var v = kieu === 'truoc' ? (+(r[5] || {})[m] || 0) : pnSug(c.P, r, m).v; if (v > 0) { inp.value = sbGtNum(v).replace(/\./g, '').replace(',', '.'); n++; } });
+  pnUpd(); if (kieu !== 'xoa') toast(n ? 'Đã điền ' + n + ' ô' + (kieu === 'lich' ? ' theo lịch giao' : '') + ' - kiểm tra lại rồi bấm Ghi' : 'Không có ô nào để điền');
+}
+function pnUpd(){
+  var c = S.pn; if (!c) return; var qd = c.P.qd || {}, tg = {}, sai = 0, ng = ($('pnNg') || {}).value || today();
+  document.querySelectorAll('#sheet .pnI').forEach(function(inp){ var m = inp.dataset.sp, q = pnParse(inp.value, qd[m]), t = inp.parentNode.querySelector('.pnT');
+    if (q === null) { sai++; inp.style.background = '#fee2e2'; if (t) t.textContent = 'gõ sai'; return; }
+    inp.style.background = q > 0 ? '#ecfdf5' : ''; if (t) t.textContent = q > 0 ? ('= ' + sbGtNum(q) + (pnThung(q, qd[m]) && !/t/i.test(inp.value) ? ' · ' + pnThung(q, qd[m]) : '')) : '';
+    tg[m] = (tg[m] || 0) + (q || 0); });
+  var kho = {}; (c.D.nt || []).forEach(function(x){ kho[x[0]] = (kho[x[0]] || 0) + (+x[2] || 0); }); var da = {}; (c.D.r || []).forEach(function(r){ da[r[2]] = (da[r[2]] || 0) + (+r[4] || 0); });
+  var vuot = false, o = c.sps.map(function(s){ var m = s[0], t = tg[m] || 0, z = sbGtNum(t) + ' ' + esc(s[2]), th = pnThung(t, qd[m]); if (th) z += ' (' + th + ')';
+    if (kho[m] != null) { var con = Math.max(0, kho[m] - (da[m] || 0)); z += ' <span class="hint">· trong kho ≈ ' + sbGtNum(con) + '</span>'; if (t > con + 1e-7) { z += ' <span class="tag red">vượt</span>'; vuot = true; } }
+    return esc(s[1]) + ': ' + z; });
+  var tb = $('pnTong'); if (tb) tb.innerHTML = 'Lần giao này - ' + o.join('<br>') + (sai ? '<br><span class="tag red">' + sai + ' ô gõ sai</span>' : '');
+  var hn = [], kn = pnKyNgay(ng); if (kn && kn !== c.ky) hn.push('Ngày ' + kD(ng) + ' thuộc kỳ ' + kn.substr(5, 2) + '/' + kn.substr(0, 4) + ' - đang ghi <b>giao bù</b> cho kỳ ' + c.ky.substr(5, 2) + '/' + c.ky.substr(0, 4));
+  if (c.P.khoa) hn.push('<b>Kỳ này đã khoá</b> - máy sẽ không nhận');
+  var hom = (c.D.g || []).filter(function(g){ return g[0] === ng; }).length; if (hom) hn.push('Ngày này đã có ' + hom + ' lần giao - số ở đây là giao <b>thêm</b>');
+  if (pnLich(ng)) hn.push('&#128197; Ngày này có trong lịch giao');
+  var hb = $('pnHint'); if (hb) { hb.innerHTML = hn.join('<br>'); hb.style.color = (kn && kn !== c.ky) || c.P.khoa ? 'var(--red)' : ''; }
+  c.vuot = vuot; c.sai = sai; c.tg = tg;
+}
+document.addEventListener('input', function(ev){ var t = ev.target; if (t && (t.classList.contains('pnI') || t.id === 'pnNg')) pnUpd(); });
+document.addEventListener('focusin', function(ev){ var t = ev.target; if (!t || !t.classList || !t.classList.contains('pnI') || t.value || !S.pn) return; var r = (S.pn.P.u || [])[+t.dataset.i]; if (!r) return; var v = pnSug(S.pn.P, r, t.dataset.sp).v; if (v > 0) { t.value = String(Math.round(v * 100) / 100); pnUpd(); setTimeout(function(){ try { t.select(); } catch(e){} }, 0); } });
+document.addEventListener('click', function(ev){
+  var el = ev.target && ev.target.closest ? ev.target.closest('[data-pn]') : null; if (!el) return; if (!sbGtCo()) { toast('Chỉ chủ kho (hoặc người thay có quyền ghi giao)'); return; } ev.preventDefault(); ev.stopPropagation();
+  var a = el.dataset.pn; if (a === 'mo') { pnOpen(el.dataset.ky); return; }
+  if (a === 'goiy' || a === 'lich' || a === 'truoc' || a === 'xoa') { pnFill(a); return; }
+  if (a === 'ghi') {
+    var c = S.pn; if (!c) return; pnUpd(); if (c.sai) { toast('Còn ô gõ sai (đỏ)'); return; } if (c.P.khoa) { toast('Kỳ đã khoá - máy không nhận'); return; }
+    var qd = c.P.qd || {}, dong = [], ng = ($('pnNg') || {}).value || today(), gc = (($('pnGc') || {}).value || '').trim(), dsx = [];
+    document.querySelectorAll('#sheet .pnI').forEach(function(inp){ var r = (c.P.u || [])[+inp.dataset.i], q = pnParse(inp.value, qd[inp.dataset.sp]); if (r && q > 0) { dong.push([r[0], inp.dataset.sp, Math.round(q * 1000) / 1000]); dsx.push(r[0] + ' ' + (c.sp[inp.dataset.sp] || [0, inp.dataset.sp])[1] + ' ' + sbGtNum(q)); } });
+    if (!dong.length) { toast('Chưa gõ số giao nào'); return; }
+    var tt = c.sps.filter(function(s){ return c.tg[s[0]] > 0; }).map(function(s){ return s[1] + ' ' + sbGtNum(c.tg[s[0]]); }).join(', ');
+    if (!confirm('Ghi phiếu giao ngày ' + kD(ng) + ' - kỳ ' + c.ky.substr(5, 2) + '/' + c.ky.substr(0, 4) + '\n' + dsx.join('\n') + '\n\nTổng: ' + tt + (c.vuot ? '\n\n⚠ Vượt số còn trong kho - vẫn ghi?' : ''))) return;
+    send('ksbphieu', '', { ky: c.ky, ngay: ng, gc: gc, dong: dong }, 'Phiếu giao ' + kD(ng) + ': ' + tt); S.pn = null; closeSheet(); return;
+  }
 }, true);
 })();
 </script>
